@@ -58,8 +58,9 @@ jobs:
             adb shell pidof it.stocazzando.app
             adb shell uiautomator dump /sdcard/sto-window.xml
             adb pull /sdcard/sto-window.xml sto-window.xml
-            grep -q 'Crea gruppo' sto-window.xml
             adb logcat -d -s AndroidRuntime:E > android-runtime.log
+            grep -q 'Crea un gruppo' sto-window.xml
+            if grep -q 'FATAL EXCEPTION' android-runtime.log; then cat android-runtime.log; exit 1; fi
       - if: always()
         uses: actions/upload-artifact@v4
         with:
