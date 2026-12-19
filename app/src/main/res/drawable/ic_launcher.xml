@@ -1,4 +1,14 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
- <path android:fillColor="#C5FB50" android:pathData="M0,0h108v108h-108z"/>
- <path android:fillColor="#171D0C" android:pathData="M60,14 L26,59 L51,59 L44,94 L86,45 L61,45 Z"/>
+    <path android:fillColor="#C5FB50" android:pathData="M0,0h108v108h-108z"/>
+    <!-- Two original comic-style hands, mirrored, giving the raised middle-finger gesture. -->
+    <group android:translateX="3" android:translateY="10" >
+        <path android:fillColor="#151A12" android:pathData="M15,78 L15,64 Q7,58 7,48 L7,39 Q7,34 12,34 Q16,34 17,38 L17,16 Q17,10 23,10 Q29,10 29,16 L29,35 Q31,30 36,32 Q41,32 41,38 Q44,34 48,38 Q51,40 51,45 L51,53 Q51,61 44,65 L44,78 Z"/>
+        <path android:fillColor="#FFF6DC" android:pathData="M19,73 L19,62 Q11,57 11,48 L11,39 Q11,37 13,38 Q15,38 15,42 L15,47 L21,47 L21,16 Q21,14 23,14 Q25,14 25,16 L25,47 L31,47 L31,38 Q31,35 34,35 Q37,35 37,39 L37,48 L42,48 L42,44 Q42,40 45,41 Q47,42 47,45 L47,53 Q47,59 40,63 L40,73 Z"/>
+        <path android:fillColor="#151A12" android:pathData="M15,46 Q27,40 35,48 Q39,52 35,56 L28,56 L28,61 L24,61 L24,52 L33,52 Q31,47 19,51 Z M18,74 H42 V79 H18 Z"/>
+    </group>
+    <group android:translateX="105" android:translateY="10" android:scaleX="-1" >
+        <path android:fillColor="#151A12" android:pathData="M15,78 L15,64 Q7,58 7,48 L7,39 Q7,34 12,34 Q16,34 17,38 L17,16 Q17,10 23,10 Q29,10 29,16 L29,35 Q31,30 36,32 Q41,32 41,38 Q44,34 48,38 Q51,40 51,45 L51,53 Q51,61 44,65 L44,78 Z"/>
+        <path android:fillColor="#FFF6DC" android:pathData="M19,73 L19,62 Q11,57 11,48 L11,39 Q11,37 13,38 Q15,38 15,42 L15,47 L21,47 L21,16 Q21,14 23,14 Q25,14 25,16 L25,47 L31,47 L31,38 Q31,35 34,35 Q37,35 37,39 L37,48 L42,48 L42,44 Q42,40 45,41 Q47,42 47,45 L47,53 Q47,59 40,63 L40,73 Z"/>
+        <path android:fillColor="#151A12" android:pathData="M15,46 Q27,40 35,48 Q39,52 35,56 L28,56 L28,61 L24,61 L24,52 L33,52 Q31,47 19,51 Z M18,74 H42 V79 H18 Z"/>
+    </group>
 </vector>

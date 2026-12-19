@@ -1,4 +1,4 @@
-# ⚡ Sto Cazzando — Android 2.0.1 beta
+# ⚡ Sto Cazzando — Android 2.0 beta
 
 Progetto Android nativo in Java, senza WebView, browser incorporato o framework web.
 Interfaccia nera/neon, componenti Android, navigazione a cinque schede. Android 8 (API 26) o successivo.
@@ -57,8 +57,3 @@ Il codice personale è un token di accesso; viene memorizzato privatamente dall'
 Azioni: create, join, recover, state, add, undo, shield, contest, vote, profile.
 
 Le API aggiornate sono state validate tramite test del codice server con database SQLite locale (gruppo con tre profili, conteggi, combo, idempotenza, scudo, contestazione, voto, profilo, recupero, trofei e annullamento). La build server è stata pubblicata. L'app Android è stata verificata sintatticamente, ma non ancora compilata o provata su Android.
-
-## 2.0.1 — Correzione avvio
-- Permesso ACCESS_NETWORK_STATE richiesto dalle operazioni JobScheduler con vincolo di rete.
-- Il servizio notifiche opzionale non blocca più l'apertura dell'app e si attiva solo dopo il primo accesso a un gruppo.
-- Smoke test Android 15 in CI: installazione e apertura della schermata iniziale.
