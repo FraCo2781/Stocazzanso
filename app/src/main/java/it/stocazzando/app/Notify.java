@@ -19,12 +19,18 @@ final class Notify {
     static final int JOB=5013;
     static final String CHANNEL="sto-cazzate";
     static void schedule(Context c){
-        if(!Store.prefs(c).getBoolean("notifications",true))return;
-        JobScheduler js=c.getSystemService(JobScheduler.class);
-        if(js!=null&&js.getPendingJob(JOB)==null)
-            js.schedule(new JobInfo.Builder(JOB,new ComponentName(c,SyncJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(15*60*1000L).build());
+        // Background notifications must never prevent the activity from starting.
+        if(!Store.prefs(c).getBoolean("notifications",true)||Store.sessions(c).isEmpty())return;
+        try{
+            JobScheduler js=c.getSystemService(JobScheduler.class);
+            if(js!=null&&js.getPendingJob(JOB)==null){
+                JobInfo job=new JobInfo.Builder(JOB,new ComponentName(c,SyncJob.class))
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(15*60*1000L).build();
+                if(js.schedule(job)!=JobScheduler.RESULT_SUCCESS) android.util.Log.w("StoCazzando","Background sync not scheduled");
+            }
+        }catch(RuntimeException e){android.util.Log.w("StoCazzando","Optional background sync unavailable",e);}
     }
-    static void cancel(Context c){JobScheduler js=c.getSystemService(JobScheduler.class);if(js!=null)js.cancel(JOB);}
+    static void cancel(Context c){try{JobScheduler js=c.getSystemService(JobScheduler.class);if(js!=null)js.cancel(JOB);}catch(RuntimeException e){android.util.Log.w("StoCazzando","Unable to cancel background sync",e);}}
     static synchronized void check(Context c,JSONObject session,JSONObject state,boolean foreground){
         if(!Store.prefs(c).getBoolean("notifications",true))return;
         String id=session.optString("id"),key="seen_"+id;
@@ -40,11 +46,13 @@ final class Notify {
         if(Build.VERSION.SDK_INT>=33&&c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return;
         NotificationManager nm=c.getSystemService(NotificationManager.class);
         if(nm==null)return;
+        try{
         nm.createNotificationChannel(new NotificationChannel(CHANNEL,"Sto cazzate ricevute",NotificationManager.IMPORTANCE_DEFAULT));
         Intent i=new Intent(c,MainActivity.class);
         PendingIntent pi=PendingIntent.getActivity(c,0,i,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         String msg=count==1?actor+" ti ha sto cazzato!":"Hai ricevuto "+count+" nuove sto cazzate!";
         Notification n=new Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.ic_launcher).setContentTitle("⚡ STO CAZZANDO").setContentText(msg).setContentIntent(pi).setAutoCancel(true).build();
         nm.notify(id.hashCode(),n);
+        }catch(RuntimeException e){android.util.Log.w("StoCazzando","Optional notification unavailable",e);}
     }
 }
