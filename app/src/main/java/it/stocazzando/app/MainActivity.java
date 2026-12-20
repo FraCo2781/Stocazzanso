@@ -13,6 +13,16 @@ import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.content.res.ColorStateList;
+import android.animation.ValueAnimator;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
+import android.text.TextUtils;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
 import android.net.Uri;
@@ -67,6 +77,21 @@ public class MainActivity extends Activity {
     private String stateHash="";
     private int accent=Color.rgb(197,251,80),bg=Color.rgb(16,18,16),panel=Color.rgb(27,30,26),line=Color.rgb(52,57,51),white=Color.rgb(244,246,237),muted=Color.rgb(163,170,158);
     private int ink=Color.rgb(20,25,15);
+    private String themeId="neon";
+    private final Map<String,Integer> rankPositions=new HashMap<>(),rankScores=new HashMap<>();
+    private String rankSnapshotPeriod="";
+    private int displayedTotal=-1;
+    private PartyArt.Burst burst;
+    private boolean animateRankChange=false;
+    private boolean motion(){return Store.prefs(this).getBoolean("motion",true)&&ValueAnimator.areAnimatorsEnabled();}
+    private int mix(int a,int b,float f){return PartyArt.blend(a,b,f);}
+    private GradientDrawable gradient(int start,int end,int radius,int border){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{start,end});d.setCornerRadius(dp(radius));if(border!=0)d.setStroke(dp(1),border);return d;}
+    private RippleDrawable tap(GradientDrawable d,int c){return new RippleDrawable(ColorStateList.valueOf(PartyArt.alpha(c,44)),d,null);}
+    private void press(View v){if(!motion())return;v.animate().cancel();v.setScaleX(.95f);v.setScaleY(.95f);v.animate().scaleX(1).scaleY(1).setDuration(240).setInterpolator(new OvershootInterpolator(2f)).start();}
+    private void countTo(TextView v,int old,int value){if(!motion()||old<0||old==value){v.setText(fmt(value));return;}ValueAnimator a=ValueAnimator.ofInt(old,value);a.setDuration(430);a.setInterpolator(new DecelerateInterpolator());a.addUpdateListener(x->{if(v.isAttachedToWindow())v.setText(fmt((int)x.getAnimatedValue()));});a.start();}
+    private PartyArt.Glyph glyph(String type,int color,boolean animate){return new PartyArt.Glyph(this,type,color,animate&&motion());}
+    private void resetRank(){rankPositions.clear();rankScores.clear();rankSnapshotPeriod="";displayedTotal=-1;animateRankChange=false;}
+
     private static final int PICK_PHOTO=10,NOTIFICATION_PERMISSION=11;
     private final Runnable tick=new Runnable(){@Override public void run(){if(foreground){if(Store.hasSession(session)&&!busy)refresh(false);ui.postDelayed(this,5000);}}};
     @Override public void onCreate(Bundle b){
@@ -101,18 +126,20 @@ public class MainActivity extends Activity {
     private LinearLayout.LayoutParams lp(int w,int h){return new LinearLayout.LayoutParams(w<0?w:dp(w),h<0?h:dp(h));}
     private void gap(LinearLayout parent,int h){parent.addView(new View(this),lp(1,h));}
     private TextView label(String t,float size,int color,boolean bold){
-        TextView v=new TextView(this);v.setText(t);v.setTextSize(size);v.setTextColor(color);v.setIncludeFontPadding(true);if(bold)v.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));return v;
+        TextView v=new TextView(this);v.setText(t);v.setTextSize(size);v.setTextColor(color);v.setIncludeFontPadding(false);v.setLineSpacing(dp(2),1f);v.setTypeface(Typeface.create(bold?"sans-serif-medium":"sans-serif",bold?Typeface.BOLD:Typeface.NORMAL));return v;
     }
     private void line(LinearLayout parent){View v=new View(this);v.setBackgroundColor(line);parent.addView(v,lp(-1,1));}
     private TextView button(String t,boolean primary,Runnable action){
-        TextView b=label(t,15,primary?ink:white,true);b.setGravity(Gravity.CENTER);b.setMinHeight(dp(48));b.setPadding(dp(13),dp(10),dp(13),dp(10));b.setBackground(shape(primary?accent:panel,12,primary?0:line));b.setClickable(true);b.setFocusable(true);b.setOnClickListener(v->{if(!busy)action.run();else toast("Operazione in corso…");});return b;
+        TextView b=label(t,15,primary?ink:white,true);b.setGravity(Gravity.CENTER);b.setMinHeight(dp(48));b.setPadding(dp(13),dp(10),dp(13),dp(10));
+        b.setBackground(tap(primary?gradient(mix(accent,Color.WHITE,.12f),accent,15,PartyArt.alpha(white,36)):gradient(mix(panel,accent,.07f),panel,15,line),primary?ink:accent));
+        b.setClickable(true);b.setFocusable(true);b.setOnClickListener(v->{if(!busy){press(b);action.run();}else toast("Operazione in corso…");});return b;
     }
     private void full(LinearLayout p,String t,boolean primary,Runnable action){p.addView(button(t,primary,action),lp(-1,-2));gap(p,8);}
-    private LinearLayout card(LinearLayout p){LinearLayout c=col();c.setPadding(dp(15),dp(15),dp(15),dp(15));c.setBackground(shape(panel,18,line));p.addView(c,lp(-1,-2));gap(p,12);return c;}
-    private void title(LinearLayout p,String t,String subtitle){p.addView(label(t,25,white,true));if(!subtitle.isEmpty())p.addView(label(subtitle,14,muted,false));gap(p,12);}
+    private LinearLayout card(LinearLayout p){LinearLayout c=col();c.setPadding(dp(16),dp(16),dp(16),dp(16));c.setBackground(gradient(mix(panel,accent,.045f),panel,22,line));c.setElevation(dp(2));p.addView(c,lp(-1,-2));gap(p,12);return c;}
+    private void title(LinearLayout p,String t,String subtitle){p.addView(label(t,25,white,true));if(!subtitle.isEmpty()){gap(p,4);p.addView(label(subtitle,13,muted,false));}gap(p,14);}
     private void caption(LinearLayout p,String t){p.addView(label(t,12,muted,true));gap(p,4);}
     private EditText input(LinearLayout p,String name,String hint,String value,int max,boolean multi){
-        p.addView(label(name,14,white,true));gap(p,4);EditText e=new EditText(this);e.setTextColor(white);e.setHintTextColor(muted);e.setTextSize(16);e.setHint(hint);e.setText(value);e.setPadding(dp(13),dp(10),dp(13),dp(10));e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(max)});e.setSingleLine(!multi);e.setBackground(shape(bg,10,line));if(multi)e.setMinLines(3);else e.setMinHeight(dp(48));p.addView(e,lp(-1,-2));gap(p,12);return e;
+        p.addView(label(name,14,white,true));gap(p,4);EditText e=new EditText(this);e.setTextColor(white);e.setHintTextColor(muted);e.setTextSize(16);e.setHint(hint);e.setText(value);e.setPadding(dp(13),dp(10),dp(13),dp(10));e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(max)});e.setSingleLine(!multi);e.setBackground(shape(mix(bg,panel,.45f),14,line));if(multi)e.setMinLines(3);else e.setMinHeight(dp(48));p.addView(e,lp(-1,-2));gap(p,12);return e;
     }
     private void toast(String msg){Toast.makeText(this,msg,Toast.LENGTH_SHORT).show();}
     // id, label, unlock threshold, accent, background, surface, border, text, secondary, button text
@@ -132,7 +159,7 @@ public class MainActivity extends Activity {
     };
     private String[] palette(String t){for(String[] p:THEMES)if(p[0].equals(t))return p;return THEMES[0];}
     private void theme(String t){
-        String[] p=palette(t);
+        themeId=t;String[] p=palette(t);
         accent=Color.parseColor(p[3]);bg=Color.parseColor(p[4]);panel=Color.parseColor(p[5]);line=Color.parseColor(p[6]);white=Color.parseColor(p[7]);muted=Color.parseColor(p[8]);ink=Color.parseColor(p[9]);
         getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
         int flags=getWindow().getDecorView().getSystemUiVisibility();
@@ -153,13 +180,13 @@ public class MainActivity extends Activity {
         });
         root.requestApplyInsets();
         }else root.removeAllViews();
-        root.setBackgroundColor(bg);
-        LinearLayout head=row();head.setPadding(dp(16),dp(14),dp(16),dp(14));
-        ImageView bolt=new ImageView(this);bolt.setImageResource(R.drawable.ic_launcher);bolt.setScaleType(ImageView.ScaleType.CENTER_CROP);bolt.setBackground(shape(Color.rgb(197,251,80),11,0));bolt.setClipToOutline(true);head.addView(bolt,lp(42,42));
-        TextView brand=label("  STO CAZZANDO.",19,white,true);head.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        if(Store.hasSession(session)){TextView invite=button("Invita",false,this::share);head.addView(invite,lp(-2,42));}
-        root.addView(head,lp(-1,-2));line(root);
-        scroll=new ScrollView(this);scroll.setFillViewport(true);content=col();content.setPadding(dp(15),dp(18),dp(15),dp(24));scroll.addView(content,new ScrollView.LayoutParams(-1,-2));root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root.setBackground(new PartyArt.Surface(bg,accent,line,themeId,false));
+        LinearLayout head=row();head.setPadding(dp(17),dp(10),dp(17),dp(11));
+        ImageView bolt=new ImageView(this);bolt.setImageResource(R.drawable.ic_launcher);bolt.setScaleType(ImageView.ScaleType.CENTER_CROP);bolt.setBackground(shape(Color.rgb(197,251,80),13,0));bolt.setClipToOutline(true);head.addView(bolt,lp(42,42));
+        TextView brand=label("Sto Cazzando",22,white,true);brand.setPadding(dp(10),0,dp(8),0);brand.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));brand.setMaxLines(1);brand.setEllipsize(TextUtils.TruncateAt.END);head.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+        if(Store.hasSession(session)){TextView invite=button("＋ Invita",false,this::share);invite.setTextSize(13);head.addView(invite,lp(-2,46));}
+        root.addView(head,lp(-1,-2));
+        scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);scroll.setVerticalScrollBarEnabled(false);content=col();content.setPadding(dp(16),dp(8),dp(16),dp(26));scroll.addView(content,new ScrollView.LayoutParams(-1,-2));root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         if(!Store.hasSession(session)){onboarding(content);}
         else if(state==null){title(content,session.optString("group","Il tuo gruppo"),"Ciao, "+session.optString("name"));if(!error.isEmpty()){content.addView(label(error,15,0xffffa7a7,false));full(content,"Riprova",true,()->refresh(true));}else{ProgressBar progress=new ProgressBar(this);content.addView(progress,lp(45,45));gap(content,12);content.addView(label("Caricamento…",16,muted,false));}full(content,"Cambia gruppo",false,this::switchGroup);}
         else {
@@ -169,15 +196,26 @@ public class MainActivity extends Activity {
         }
         ScrollView currentScroll=scroll;currentScroll.post(()->currentScroll.scrollTo(0,old));
     }
-    private void newTab(String t){if(t.equals(tab))return;tab=t;draft=null;scroll=null;render();}
+    private void newTab(String t){if(t.equals(tab))return;tab=t;draft=null;scroll=null;animateRankChange=false;render();
+        if(motion()&&content!=null){content.setTranslationY(dp(9));content.setAlpha(.76f);content.animate().translationY(0).alpha(1).setDuration(190).setInterpolator(new DecelerateInterpolator()).start();}
+    }
     private void bottomNav(){
-        line(root);nav=row();nav.setPadding(dp(4),dp(5),dp(4),dp(5));String[] tabs={"rank","history","court","stats","profile"};String[] names={"⚡\nContatore","◷\nStorico","⚖\nTribunale","▥\nStatistiche","☺\nProfilo"};
+        nav=row();nav.setPadding(dp(7),dp(7),dp(7),dp(6));nav.setBackground(gradient(mix(panel,bg,.1f),bg,0,line));
+        String[] tabs={"rank","history","court","stats","profile"};String[] names={"Contatore","Storico","Tribunale","Statistiche","Profilo"};
         for(int i=0;i<tabs.length;i++){
-            final String key=tabs[i];TextView b=label(names[i],12,tab.equals(key)?accent:muted,true);b.setGravity(Gravity.CENTER);b.setMinHeight(dp(56));b.setBackground(shape(tab.equals(key)?panel:bg,10,0));b.setOnClickListener(v->newTab(key));nav.addView(b,new LinearLayout.LayoutParams(0,-2,1));
+            final String key=tabs[i];boolean active=tab.equals(key);
+            LinearLayout b=col();b.setGravity(Gravity.CENTER);b.setPadding(0,dp(5),0,dp(5));b.setMinimumHeight(dp(60));
+            b.setBackground(tap(shape(active?mix(panel,accent,.12f):Color.TRANSPARENT,17,active?PartyArt.alpha(accent,62):0),accent));
+            b.addView(glyph(key,active?accent:muted,false),lp(25,25));gap(b,4);
+            TextView title=label(names[i],10.5f,active?accent:muted,active);title.setGravity(Gravity.CENTER);title.setSingleLine();b.addView(title);
+            b.setContentDescription(names[i]);b.setSelected(active);b.setClickable(true);b.setFocusable(true);b.setOnClickListener(v->newTab(key));
+            LinearLayout.LayoutParams q=new LinearLayout.LayoutParams(0,-2,1);q.setMargins(dp(2),0,dp(2),0);nav.addView(b,q);
         }root.addView(nav,lp(-1,-2));
     }
     private void onboarding(LinearLayout p){
-        TextView hero=label("Chi è stato\nsto cazzato?",36,white,true);hero.setLineSpacing(0,.92f);p.addView(hero);gap(p,16);
+        LinearLayout welcome=row();welcome.setPadding(dp(16),dp(20),dp(12),dp(20));welcome.setBackground(new PartyArt.Surface(panel,accent,line,themeId,true));
+        LinearLayout words=col();TextView hero=label("Chi è stato\nsto cazzato?",31,white,true);hero.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));hero.setLineSpacing(0,.96f);words.addView(hero);
+        welcome.addView(words,new LinearLayout.LayoutParams(0,-2,1));ImageView art=new ImageView(this);art.setImageResource(R.drawable.ic_launcher);art.setBackground(shape(bg,22,0));art.setClipToOutline(true);welcome.addView(art,lp(94,94));p.addView(welcome,lp(-1,-2));gap(p,15);
         LinearLayout c=card(p);title(c,joining?"Entra nel gruppo":"Crea un gruppo","");
         LinearLayout modes=row();TextView create=button("Crea",!joining,()->{joining=false;error="";render();});TextView join=button("Unisciti",joining,()->{joining=true;error="";render();});modes.addView(create,new LinearLayout.LayoutParams(0,-2,1));modes.addView(join,new LinearLayout.LayoutParams(0,-2,1));c.addView(modes);gap(c,12);
         EditText name=input(c,"Soprannome","Es. Fra","",30,false);
@@ -188,9 +226,9 @@ public class MainActivity extends Activity {
         full(p,"Recupera un profilo",false,()->prompt("Recupera profilo","Incolla il tuo codice personale di recupero. Non è il codice del gruppo.","Codice personale",64,code->enter("recover",Api.object("token",code.trim()))));
     }
     private void select(JSONObject s){
-        Store.select(this,s);session=s;state=null;draft=null;stateHash="";busy=false;error="";tab="rank";period="total";scroll=null;render();refresh(true);Notify.schedule(this);
+        resetRank();Store.select(this,s);session=s;state=null;draft=null;stateHash="";busy=false;error="";tab="rank";period="total";scroll=null;render();refresh(true);Notify.schedule(this);
     }
-    private void switchGroup(){Store.leave(this);session=new JSONObject();state=null;draft=null;stateHash="";error="";tab="rank";joining=false;joinCode="";scroll=null;render();}
+    private void switchGroup(){resetRank();Store.leave(this);session=new JSONObject();state=null;draft=null;stateHash="";error="";tab="rank";joining=false;joinCode="";scroll=null;render();}
     private void enter(String action,JSONObject args){
         if(busy)return;busy=true;error="";String token=action.equals("recover")?args.optString("token"):"";toast("Connessione…");
         executor.execute(()->{try{JSONObject s=Api.request(action,token,args);ui.post(()->{busy=false;select(s);askNotification();});}catch(Exception e){ui.post(()->{busy=false;error=e.getMessage();toast(error);});}});
@@ -208,12 +246,17 @@ public class MainActivity extends Activity {
         try{
             JSONObject filtered=new JSONObject(response.toString());filtered.remove("serverTime");
             String next=filtered.toString();boolean changed=!next.equals(stateHash);stateHash=next;
-            if(old!=null&&foreground){
-                long last=old.optLong("serverTime");
-                for(JSONObject e:items(arr(response,"events")))if(e.optLong("created_at")>last&&e.optString("target").equals(session.optString("id"))&&!e.optString("actor").equals(session.optString("id"))&&e.optInt("blocked")==0){toast("⚡ "+e.optString("actor_name")+" ti ha sto cazzato!");break;}
+            String earned=null;JSONObject received=null;
+            if(old!=null&&foreground&&changed){
+                Set<String> seenEvents=new HashSet<>();for(JSONObject e:items(arr(old,"events")))seenEvents.add(e.optString("id"));
+                for(JSONObject e:items(arr(response,"events")))if(!seenEvents.contains(e.optString("id"))&&e.optLong("created_at")>=old.optLong("serverTime")&&e.optString("target").equals(session.optString("id"))&&!e.optString("actor").equals(session.optString("id"))){received=e;break;}
+                Set<Integer> unlocked=new HashSet<>();for(JSONObject a:items(arr(old,"achievements")))if(a.optBoolean("unlocked"))unlocked.add(a.optInt("threshold"));
+                for(JSONObject a:items(arr(response,"achievements")))if(a.optBoolean("unlocked")&&!unlocked.contains(a.optInt("threshold")))earned=a.optString("label");
             }
-            if(force||old==null||(changed&&!tab.equals("profile")))render();
-        }catch(Exception e){render();}
+            if(force||old==null||(changed&&!tab.equals("profile"))){animateRankChange=old!=null&&changed&&tab.equals("rank");render();animateRankChange=false;}
+            if(received!=null){boolean blocked=received.optInt("blocked")==1;String actor=received.optString("actor_name");celebrate(blocked?"shield":"point",blocked?"SCUDO!":"+1",blocked?"Punto bloccato":actor+" ti ha sto cazzato!",blocked?0xff83d7ff:accent);toast(blocked?"Scudo: punto bloccato":actor+" ti ha sto cazzato!");}
+            if(earned!=null){String title=earned;String member=session.optString("id");ui.postDelayed(()->{if(foreground&&member.equals(session.optString("id"))){celebrate("trophy","TROFEO!",title,0xffffcb63);toast("Trofeo sbloccato: "+title);}},received!=null||busy?1500:700);}
+        }catch(Exception e){animateRankChange=false;render();}
     }
     private interface Done{void run(JSONObject data);}
     private void mutate(String action,JSONObject args,String message,Done done){
@@ -233,45 +276,74 @@ public class MainActivity extends Activity {
         if(photo.startsWith("data:image/jpeg;base64,"))try{
             byte[] data=Base64.decode(photo.substring(photo.indexOf(',')+1),Base64.DEFAULT);Bitmap b=BitmapFactory.decodeByteArray(data,0,data.length);if(b!=null){ImageView v=new ImageView(this);v.setImageBitmap(b);v.setScaleType(ImageView.ScaleType.CENTER_CROP);v.setBackground(shape(accent,12,0));v.setClipToOutline(true);v.setLayoutParams(lp(size,size));return v;}
         }catch(Exception ignored){}
-        TextView view=label(member.optString("avatar","⚡"),size*.48f,ink,true);view.setGravity(Gravity.CENTER);view.setBackground(shape(accent,12,0));view.setLayoutParams(lp(size,size));return view;
+        TextView view=label(member.optString("avatar","⚡"),size*.48f,ink,true);view.setGravity(Gravity.CENTER);view.setBackground(gradient(mix(accent,Color.WHITE,.16f),accent,14,PartyArt.alpha(white,48)));view.setLayoutParams(lp(size,size));return view;
     }
     private String when(long ms){return DateTimeFormatter.ofPattern("d MMM · HH:mm",Locale.ITALIAN).withZone(ZoneId.of("Europe/Rome")).format(Instant.ofEpochMilli(ms));}
     private void ranking(LinearLayout p){
         title(p,obj(state,"group").optString("name"),arr(state,"members").length()+" partecipanti");
         JSONObject summary=obj(state,"summary");
-        LinearLayout stat=col();stat.setBackground(shape(accent,19,0));stat.setPadding(dp(18),dp(15),dp(18),dp(15));stat.addView(label("STO CAZZATE",13,ink,true));stat.addView(label(fmt(summary.optInt("total")),55,ink,true));stat.addView(label(fmt(summary.optInt("points"))+" punti",15,ink,true));p.addView(stat,lp(-1,-2));gap(p,11);
-        LinearLayout periods=row();for(String[] a:new String[][]{{"ULTIME 24 ORE","day"},{"ULTIMI 7 GIORNI","week"}}){LinearLayout k=col();k.setBackground(shape(panel,14,line));k.setPadding(dp(12),dp(12),dp(12),dp(12));k.addView(label(a[0],11,muted,true));k.addView(label(fmt(summary.optInt(a[1])),30,white,true));LinearLayout.LayoutParams kparams=new LinearLayout.LayoutParams(0,-2,1);kparams.setMargins(dp(3),0,dp(3),0);periods.addView(k,kparams);}p.addView(periods);gap(p,15);
+        LinearLayout hero=col();hero.setPadding(dp(17),dp(14),dp(17),dp(14));hero.setBackground(new PartyArt.Surface(panel,accent,line,themeId,true));
+        LinearLayout top=row();LinearLayout numbers=col();
+        TextView eyebrow=label("STO CAZZATE",12,muted,true);eyebrow.setLetterSpacing(.1f);numbers.addView(eyebrow);gap(numbers,4);
+        TextView total=label(fmt(summary.optInt("total")),55,accent,true);total.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));numbers.addView(total);countTo(total,animateRankChange?displayedTotal:-1,summary.optInt("total"));displayedTotal=summary.optInt("total");
+        top.addView(numbers,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout score=col();score.setGravity(Gravity.END);score.addView(glyph("rank",accent,false),lp(29,29));gap(score,3);score.addView(label(fmt(summary.optInt("points"))+" pt",21,white,true));top.addView(score,lp(-2,-2));hero.addView(top);gap(hero,12);
+        LinearLayout metrics=row();
+        for(String[] a:new String[][]{{"24 ore","day"},{"7 giorni","week"}}){
+            LinearLayout k=row();k.setGravity(Gravity.CENTER_VERTICAL);k.setBackground(shape(mix(bg,panel,.42f),12,PartyArt.alpha(accent,40)));k.setPadding(dp(11),dp(9),dp(11),dp(9));
+            k.addView(label(a[0],13,muted,true),new LinearLayout.LayoutParams(0,-2,1));k.addView(label(fmt(summary.optInt(a[1])),23,white,true));
+            LinearLayout.LayoutParams q=new LinearLayout.LayoutParams(0,-2,1);q.setMargins(dp(2),0,dp(2),0);metrics.addView(k,q);
+        }hero.addView(metrics);p.addView(hero,lp(-1,-2));gap(p,12);
         String shield=state.optString("shield","available");LinearLayout sc=card(p);
-        LinearLayout shieldLine=row();LinearLayout description=col();description.addView(label("🛡 Scudo",19,white,true));
-        long ready=state.optLong("shieldReadyAt",0);
-        String reload=ready>0?" · "+when(ready):"";
-        description.addView(label(shield.equals("available")?"1 blocco ogni 72 ore":shield.equals("active")?"Attivo"+(ready>0?" fino al "+when(ready):""):"Ricarica"+reload,13,muted,false));
+        LinearLayout shieldLine=row();boolean active=shield.equals("active");int shieldColor=active?0xff83d7ff:accent;
+        shieldLine.addView(glyph("shield",shieldColor,active),lp(39,44));LinearLayout description=col();description.setPadding(dp(10),0,dp(8),0);description.addView(label("Scudo",17,white,true));gap(description,4);
+        long ready=state.optLong("shieldReadyAt",0);String reload=ready>0?" · "+when(ready):"";
+        description.addView(label(shield.equals("available")?"1 blocco / 72 ore":active?"Attivo"+(ready>0?" · "+when(ready):""):"Ricarica"+reload,12,muted,false));
         shieldLine.addView(description,new LinearLayout.LayoutParams(0,-2,1));
-        if(shield.equals("available"))shieldLine.addView(button("Attiva",true,()->mutate("shield",new JSONObject(),"Scudo attivo!",null)),lp(-2,-2));
-        else shieldLine.addView(label(shield.equals("active")?"✓":"🔒",19,accent,true),lp(-2,-2));
-        sc.addView(shieldLine);
-        List<JSONObject> members=items(arr(state,"members"));
-        List<JSONObject> weekly=new ArrayList<>(members);weekly.sort(Comparator.comparingInt((JSONObject a)->a.optInt("week_points")).reversed());
-        if(!weekly.isEmpty()&&weekly.get(0).optInt("week_points")>0){
-            LinearLayout champ=card(p);caption(champ,"👑 RE DELLA SETTIMANA");JSONObject lead=weekly.get(0);LinearLayout r=row();r.addView(avatar(lead,51));LinearLayout c=col();c.setPadding(dp(10),0,0,0);c.addView(label(lead.optString("name"),22,white,true));c.addView(label(fmt(lead.optInt("week_points"))+" punti",14,accent,true));r.addView(c,new LinearLayout.LayoutParams(0,-2,1));champ.addView(r);
-        }
+        if(shield.equals("available"))shieldLine.addView(button("Attiva",true,()->mutate("shield",new JSONObject(),"Scudo attivo!",data->celebrate("shield","SCUDO ATTIVO","Prossimo punto bloccato",0xff83d7ff))),lp(-2,-2));
+        else shieldLine.addView(label(active?"✓":"🔒",17,accent,true),lp(-2,-2));sc.addView(shieldLine);
         LinearLayout c=card(p);title(c,"Classifica","");
-        LinearLayout filters=row();String[] labels={"Sempre","7g","24h","Punti"};
+        LinearLayout filters=row();filters.setPadding(dp(3),dp(3),dp(3),dp(3));filters.setBackground(shape(bg,16,line));String[] labels={"Sempre","7g","24h","Punti"};
         rankFilters.clear();
         for(int i=0;i<PERIODS.length;i++){
-            final String key=PERIODS[i];TextView b=button(labels[i],period.equals(key),()->{});
-            b.setPadding(dp(6),dp(10),dp(6),dp(10));b.setOnClickListener(v->{if(!period.equals(key)){period=key;updateRankRows();}});
+            final String key=PERIODS[i];TextView b=label(labels[i],13,muted,true);b.setGravity(Gravity.CENTER);b.setMinHeight(dp(42));b.setPadding(dp(4),dp(9),dp(4),dp(9));b.setClickable(true);b.setFocusable(true);
+            b.setOnClickListener(v->{if(!period.equals(key)){period=key;updateRankRows(true);}});
             rankFilters.add(b);filters.addView(b,new LinearLayout.LayoutParams(0,-2,1));
         }
-        c.addView(filters);gap(c,8);rankRows=col();c.addView(rankRows,lp(-1,-2));updateRankRows();
+        c.addView(filters);gap(c,10);rankRows=col();c.addView(rankRows,lp(-1,-2));updateRankRows(animateRankChange);
+        List<JSONObject> weekly=items(arr(state,"members"));weekly.sort(Comparator.comparingInt((JSONObject a)->a.optInt("week_points")).reversed());
+        if(!weekly.isEmpty()&&weekly.get(0).optInt("week_points")>0){
+            LinearLayout champ=card(p);champ.setBackground(gradient(mix(panel,0xffffcb63,.13f),panel,22,mix(line,0xffffcb63,.6f)));
+            JSONObject lead=weekly.get(0);LinearLayout r=row();FrameLayout crowned=new FrameLayout(this);View a=avatar(lead,57);FrameLayout.LayoutParams av=new FrameLayout.LayoutParams(dp(57),dp(57),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);crowned.addView(a,av);
+            PartyArt.Glyph crown=glyph("crown",0xffffcb63,true);FrameLayout.LayoutParams co=new FrameLayout.LayoutParams(dp(46),dp(46),Gravity.TOP|Gravity.CENTER_HORIZONTAL);crowned.addView(crown,co);r.addView(crowned,lp(70,87));
+            LinearLayout info=col();info.setPadding(dp(11),0,0,0);info.addView(label("Re della settimana",12,muted,true));gap(info,5);info.addView(label(lead.optString("name"),24,white,true));gap(info,5);info.addView(label(fmt(lead.optInt("week_points"))+" punti",15,PartyArt.light(bg)?0xff86510b:0xffffcb63,true));r.addView(info,new LinearLayout.LayoutParams(0,-2,1));champ.addView(r);
+        }
     }
-    private void updateRankRows(){
+    private void updateRankRows(boolean animate){
         if(rankRows==null||state==null)return;
-        for(int i=0;i<rankFilters.size();i++){boolean selected=period.equals(PERIODS[i]);TextView b=rankFilters.get(i);b.setTextColor(selected?ink:white);b.setBackground(shape(selected?accent:panel,12,selected?0:line));}
+        for(int i=0;i<rankFilters.size();i++){boolean selected=period.equals(PERIODS[i]);TextView b=rankFilters.get(i);b.setSelected(selected);b.setTextColor(selected?ink:muted);b.setBackground(tap(shape(selected?accent:Color.TRANSPARENT,12,0),selected?ink:accent));}
+        boolean samePeriod=period.equals(rankSnapshotPeriod);
+        Map<String,Integer> oldPositions=new HashMap<>(rankPositions),oldValues=new HashMap<>(rankScores);rankPositions.clear();rankScores.clear();
         LinearLayout c=rankRows;c.removeAllViews();List<JSONObject> members=items(arr(state,"members"));
         members.sort(Comparator.comparingInt((JSONObject a)->a.optInt(period)).reversed().thenComparing(a->a.optString("name")));
-        int index=0;for(JSONObject m:members){line(c);LinearLayout r=row();r.setPadding(0,dp(11),0,dp(11));TextView rank=label(index==0&&m.optInt(period)>0?"👑":String.valueOf(index+1),12,muted,true);r.addView(rank,lp(25,-2));r.addView(avatar(m,39));LinearLayout who=col();who.setPadding(dp(8),0,dp(3),0);who.addView(label(m.optString("name")+(m.optString("id").equals(session.optString("id"))?" (tu)":""),15,white,true));String t=m.optString("title");if(!t.isEmpty())who.addView(label(t,12,accent,false));r.addView(who,new LinearLayout.LayoutParams(0,-2,1));TextView number=label(fmt(m.optInt(period)),24,white,true);number.setGravity(Gravity.END);r.addView(number,lp(-2,-2));
-            TextView note=button("📝",false,()->prompt("Segna +1 a "+m.optString("name"),"Puoi aggiungere una nota facoltativa.","Nota",180,n->add(m,n)));LinearLayout.LayoutParams notelp=lp(43,44);notelp.setMargins(dp(5),0,dp(5),0);r.addView(note,notelp);TextView add=button("+1",true,()->add(m,""));r.addView(add,lp(53,44));c.addView(r,lp(-1,-2));index++;}
+        int index=0;
+        for(JSONObject m:members){
+            final String id=m.optString("id");int value=m.optInt(period);Integer previous=oldPositions.get(id),previousScore=oldValues.get(id);
+            LinearLayout r=row();r.setMinimumHeight(dp(69));r.setPadding(dp(7),dp(9),dp(7),dp(9));
+            boolean leader=index==0&&value>0;int frame=leader?mix(line,accent,.5f):line;r.setBackground(gradient(mix(panel,accent,leader?.075f:.025f),mix(bg,panel,.75f),17,frame));
+            TextView rank=label(String.format(Locale.ITALY,"%02d",index+1),12,leader?accent:muted,true);rank.setGravity(Gravity.CENTER);r.addView(rank,lp(23,-2));
+            View portrait=avatar(m,40);r.addView(portrait);LinearLayout who=col();who.setPadding(dp(9),0,dp(3),0);
+            TextView name=label(m.optString("name")+(id.equals(session.optString("id"))?" (tu)":""),15,white,true);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);who.addView(name);
+            String t=m.optString("title");if(!t.isEmpty()){gap(who,3);who.addView(label(t,11,accent,false));}r.addView(who,new LinearLayout.LayoutParams(0,-2,1));
+            TextView number=label(fmt(value),24,white,true);number.setGravity(Gravity.END);r.addView(number,lp(-2,-2));if(animate&&samePeriod&&previousScore!=null)countTo(number,previousScore,value);
+            TextView note=button("✎",false,()->prompt("Segna +1 a "+m.optString("name"),"Nota facoltativa.","Nota",180,n->add(m,n)));note.setContentDescription("Aggiungi una nota a "+m.optString("name"));note.setTextSize(19);note.setPadding(0,0,0,0);LinearLayout.LayoutParams notelp=lp(38,48);notelp.setMargins(dp(5),0,dp(5),0);r.addView(note,notelp);
+            TextView add=button("+1",true,()->add(m,""));add.setTextSize(19);add.setPadding(0,0,0,0);add.setContentDescription("Segna +1 a "+m.optString("name"));r.addView(add,lp(49,48));
+            c.addView(r,lp(-1,-2));gap(c,7);rankPositions.put(id,index);rankScores.put(id,value);
+            if(animate&&motion()&&previous!=null&&previous!=index){float delta=Math.max(-140,Math.min(140,(previous-index)*76));r.setTranslationY(dp(delta));r.setAlpha(.8f);r.animate().translationY(0).alpha(1).setDuration(390).setInterpolator(new DecelerateInterpolator()).start();}
+            else if(animate&&motion()&&samePeriod&&previousScore!=null&&previousScore!=value){number.setScaleX(1.18f);number.setScaleY(1.18f);number.animate().scaleX(1).scaleY(1).setDuration(380).setInterpolator(new OvershootInterpolator()).start();}
+            index++;
+        }
+        rankSnapshotPeriod=period;
         if(members.size()<2)full(c,"Invita gli amici",true,this::share);
     }
     private void add(JSONObject target,String note){
@@ -279,14 +351,22 @@ public class MainActivity extends Activity {
         mutate("add",Api.object("target",target.optString("id"),"note",note,"eventId",id),"",data->{
             JSONObject match=null;for(JSONObject e:items(arr(data,"events")))if(e.optString("id").equals(id)){match=e;break;}
             if(match==null){toast("Segnalazione inviata.");return;}
-            if(match.optInt("blocked")==1){toast("🛡 Scudo! Punto bloccato.");return;}
-            boolean combo=match.optInt("points")>1;effect(combo);toast(combo?"🔥 COMBO! +2 punti di gioco":"💥 "+target.optString("name")+" è stato sto cazzato!");
+            if(match.optInt("blocked")==1){celebrate("shield","SCUDO!","Punto bloccato",0xff83d7ff);toast("Scudo! Punto bloccato.");return;}
+            boolean combo=match.optInt("points")>1;effect(combo,target.optString("name"));toast(combo?"Combo! +2 punti di gioco":target.optString("name")+" è stato sto cazzato!");
         });
     }
-    private void effect(boolean combo){
+    private void effect(boolean combo,String name){
         if(Store.prefs(this).getBoolean("sound",true))try{ToneGenerator t=new ToneGenerator(AudioManager.STREAM_MUSIC,60);t.startTone(combo?ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD:ToneGenerator.TONE_PROP_ACK,combo?220:120);ui.postDelayed(t::release,300);}catch(Exception ignored){}
         if(Store.prefs(this).getBoolean("vibrate",true))try{Vibrator v=getSystemService(Vibrator.class);if(v!=null&&v.hasVibrator())v.vibrate(VibrationEffect.createOneShot(combo?180:70,VibrationEffect.DEFAULT_AMPLITUDE));}catch(Exception ignored){}
-        TextView flash=label(combo?"🔥 COMBO! +2":"⚡ +1!",39,ink,true);flash.setGravity(Gravity.CENTER);flash.setBackground(shape(accent,20,0));flash.setAlpha(0f);FrameLayout decor=findViewById(android.R.id.content);FrameLayout.LayoutParams fp=new FrameLayout.LayoutParams(dp(220),dp(108),Gravity.CENTER);decor.addView(flash,fp);flash.animate().alpha(1).scaleX(1.08f).scaleY(1.08f).setDuration(120).withEndAction(()->flash.animate().alpha(0).setStartDelay(350).setDuration(260).withEndAction(()->decor.removeView(flash)).start()).start();
+        celebrate(combo?"combo":"point",combo?"COMBO +2":"+1",name,combo?0xffffa04f:accent);
+    }
+    private void celebrate(String kind,String headline,String detail,int color){
+        if(!motion()||!foreground||isFinishing()||isDestroyed())return;
+        if(Color.luminance(color)<.23f)color=mix(color,Color.WHITE,.44f);
+        FrameLayout decor=findViewById(android.R.id.content);
+        if(burst!=null){decor.removeView(burst);burst=null;}
+        final PartyArt.Burst[] holder=new PartyArt.Burst[1];PartyArt.Burst b=new PartyArt.Burst(this,kind,headline,detail,color,()->{decor.removeView(holder[0]);if(burst==holder[0])burst=null;});holder[0]=b;
+        burst=b;decor.addView(b,new FrameLayout.LayoutParams(-1,-1));b.play();
     }
     private interface TextDone{void done(String s);}
     private void prompt(String title,String message,String hint,int max,TextDone cb){
@@ -325,9 +405,9 @@ public class MainActivity extends Activity {
         LinearLayout graph=card(p);title(graph,"Ultimi 7 giorni","Sto cazzate ricevute");
         List<JSONObject> days=items(arr(state,"personal"));long today=state.optLong("serverTime",System.currentTimeMillis())/86400000L;int max=1;
         for(JSONObject day:days)max=Math.max(max,day.optInt("total"));
-        for(long date=today-6;date<=today;date++){int value=0;for(JSONObject d:days)if(d.optLong("day")==date)value=d.optInt("total");LinearLayout r=row();String d=DateTimeFormatter.ofPattern("EEE d",Locale.ITALIAN).withZone(ZoneId.of("UTC")).format(Instant.ofEpochMilli(date*86400000L));r.addView(label(d,12,muted,false),lp(66,-2));LinearLayout track=row();track.setBackground(shape(bg,5,0));View bar=new View(this);bar.setBackground(shape(accent,5,0));track.addView(bar,new LinearLayout.LayoutParams(0,dp(16),(float)value/max));track.addView(new View(this),new LinearLayout.LayoutParams(0,dp(16),Math.max(.0001f,1f-(float)value/max)));r.addView(track,new LinearLayout.LayoutParams(0,dp(16),1));TextView n=label("  "+value,14,white,true);n.setGravity(Gravity.END);r.addView(n,lp(40,-2));graph.addView(r,lp(-1,34));}
+        for(long date=today-6;date<=today;date++){int value=0;for(JSONObject d:days)if(d.optLong("day")==date)value=d.optInt("total");LinearLayout r=row();String d=DateTimeFormatter.ofPattern("EEE d",Locale.ITALIAN).withZone(ZoneId.of("UTC")).format(Instant.ofEpochMilli(date*86400000L));r.addView(label(d,12,muted,false),lp(66,-2));LinearLayout track=row();track.setBackground(shape(bg,5,0));View bar=new View(this);bar.setBackground(gradient(mix(accent,Color.WHITE,.16f),accent,7,0));track.addView(bar,new LinearLayout.LayoutParams(0,dp(16),(float)value/max));track.addView(new View(this),new LinearLayout.LayoutParams(0,dp(16),Math.max(.0001f,1f-(float)value/max)));r.addView(track,new LinearLayout.LayoutParams(0,dp(16),1));TextView n=label("  "+value,14,white,true);n.setGravity(Gravity.END);r.addView(n,lp(40,-2));graph.addView(r,lp(-1,34));}
         LinearLayout trophies=card(p);title(trophies,"🏆 Trofei","");
-        for(JSONObject a:items(arr(state,"achievements"))){boolean unlocked=a.optBoolean("unlocked");LinearLayout r=row();TextView icon=label(unlocked?"🏆":"🔒",26,unlocked?accent:muted,true);r.addView(icon,lp(43,46));LinearLayout desc=col();desc.addView(label(a.optString("label"),17,unlocked?white:muted,true));desc.addView(label(a.optInt("threshold")+" sto cazzate · "+a.optString("title"),13,muted,false));r.addView(desc,new LinearLayout.LayoutParams(0,-2,1));r.addView(label(unlocked?"✔":self.optInt("total")+"/"+a.optInt("threshold"),13,unlocked?accent:muted,true));trophies.addView(r);line(trophies);}
+        for(JSONObject a:items(arr(state,"achievements"))){boolean unlocked=a.optBoolean("unlocked");LinearLayout r=row();View icon=unlocked?glyph("trophy",PartyArt.light(bg)?0xff9a5d11:0xffffcb63,true):label("🔒",23,muted,true);r.addView(icon,lp(43,46));LinearLayout desc=col();desc.addView(label(a.optString("label"),17,unlocked?white:muted,true));desc.addView(label(a.optInt("threshold")+" sto cazzate · "+a.optString("title"),13,muted,false));r.addView(desc,new LinearLayout.LayoutParams(0,-2,1));r.addView(label(unlocked?"✔":self.optInt("total")+"/"+a.optInt("threshold"),13,unlocked?accent:muted,true));trophies.addView(r);line(trophies);}
         LinearLayout rival=card(p);title(rival,"🔥 Rivalità","");
         if(arr(state,"rivalries").length()==0)rival.addView(label("Nessuna rivalità registrata.",14,muted,false));
         for(JSONObject x:items(arr(state,"rivalries"))){LinearLayout r=row();r.addView(label(x.optString("actor_name")+" → "+x.optString("target_name"),15,white,true),new LinearLayout.LayoutParams(0,-2,1));r.addView(label(fmt(x.optInt("total")),19,accent,true));rival.addView(r,lp(-1,43));line(rival);}
@@ -339,7 +419,7 @@ public class MainActivity extends Activity {
     private void profile(LinearLayout p){
         if(draft==null){JSONObject m=me();draft=Api.object("name",m.optString("name",session.optString("name")),"avatar",m.optString("avatar","⚡"),"photo",m.optString("photo",""),"theme",m.optString("theme","neon"),"title",m.optString("title",""));}
         title(p,"Profilo","");
-        LinearLayout c=card(p);LinearLayout a=row();a.addView(avatar(draft,72));LinearLayout text=col();text.setPadding(dp(13),0,0,0);text.addView(label(draft.optString("name"),22,white,true));text.addView(label(draft.optString("title"),14,accent,true));a.addView(text,new LinearLayout.LayoutParams(0,-2,1));c.addView(a);gap(c,14);
+        LinearLayout c=card(p);LinearLayout a=row();a.addView(avatar(draft,72));LinearLayout text=col();text.setPadding(dp(13),0,0,0);text.addView(label(draft.optString("name"),22,white,true));if(!draft.optString("title").isEmpty()){gap(text,5);text.addView(label(draft.optString("title"),14,accent,true));}a.addView(text,new LinearLayout.LayoutParams(0,-2,1));c.addView(a);gap(c,14);
         EditText name=input(c,"Soprannome","Soprannome",draft.optString("name"),30,false);name.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int after){}public void onTextChanged(CharSequence s,int st,int before,int count){setDraft("name",s.toString());}public void afterTextChanged(android.text.Editable editable){}});
         full(c,"Scegli una foto dal telefono",false,()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);try{startActivityForResult(i,PICK_PHOTO);}catch(Exception e){toast("Selettore foto non disponibile.");}});
         caption(c,"AVATAR");
@@ -354,8 +434,8 @@ public class MainActivity extends Activity {
                 String[] t=THEMES[j];boolean unlocked=me().optInt("total")>=Integer.parseInt(t[2]);
                 boolean selected=draft.optString("theme").equals(t[0]);
                 LinearLayout tile=row();tile.setPadding(dp(9),dp(9),dp(9),dp(9));tile.setMinimumHeight(dp(54));
-                tile.setBackground(shape(Color.parseColor(t[5]),12,selected?Color.parseColor(t[3]):Color.parseColor(t[6])));
-                View dot=new View(this);dot.setBackground(shape(Color.parseColor(t[3]),9,0));tile.addView(dot,lp(20,20));
+                tile.setBackground(gradient(Color.parseColor(t[5]),Color.parseColor(t[4]),15,selected?Color.parseColor(t[3]):Color.parseColor(t[6])));
+                View dot=new View(this);dot.setBackground(new PartyArt.Surface(Color.parseColor(t[5]),Color.parseColor(t[3]),Color.parseColor(t[6]),t[0],true));tile.addView(dot,lp(32,32));
                 TextView nameLabel=label((selected?"✓ ":"")+t[1]+(unlocked?"":" 🔒 "+t[2]),13,Color.parseColor(t[7]),true);
                 nameLabel.setPadding(dp(7),0,0,0);tile.addView(nameLabel,new LinearLayout.LayoutParams(0,-2,1));
                 tile.setContentDescription(t[1]+(selected?" selezionato":"")+(unlocked?"":" bloccato"));
@@ -367,7 +447,7 @@ public class MainActivity extends Activity {
         gap(c,8);
         full(c,"Salva profilo",true,()->{JSONObject copy=draft;mutate("profile",copy,"Profilo aggiornato!",data->{try{session.put("name",me().optString("name"));Store.select(this,session);}catch(Exception ignored){}});});
         LinearLayout settings=card(p);title(settings,"Impostazioni","");
-        toggle(settings,"Effetti sonori","sound");toggle(settings,"Vibrazione","vibrate");toggle(settings,"Notifiche","notifications");
+        toggle(settings,"Animazioni","motion");toggle(settings,"Effetti sonori","sound");toggle(settings,"Vibrazione","vibrate");toggle(settings,"Notifiche","notifications");
         LinearLayout group=card(p);title(group,session.optString("group"),"");group.addView(label(session.optString("code"),20,accent,true));gap(group,9);full(group,"Copia codice gruppo",false,()->copy(session.optString("code"),"Codice gruppo"));full(group,"Condividi invito",true,this::share);full(group,"Cambia gruppo",false,this::switchGroup);
         LinearLayout account=card(p);title(account,"Recupero profilo","Salva il codice segreto prima di disinstallare.");
         full(account,"Mostra codice personale",false,()->new AlertDialog.Builder(this).setTitle("Codice personale segreto").setMessage(session.optString("token")).setPositiveButton("Copia",(d,w)->copy(session.optString("token"),"Codice personale")).setNegativeButton("Chiudi",null).show());
@@ -384,7 +464,7 @@ public class MainActivity extends Activity {
                 Bitmap scaled=Bitmap.createScaledBitmap(square,160,160,true);ByteArrayOutputStream o=new ByteArrayOutputStream();scaled.compress(Bitmap.CompressFormat.JPEG,78,o);
                 String photo="data:image/jpeg;base64,"+Base64.encodeToString(o.toByteArray(),Base64.NO_WRAP);
                 if(photo.length()>65000)throw new Exception("Foto troppo grande");
-                ui.post(()->{setDraft("photo",photo);render();});
+                ui.post(()->{if(!tab.equals("profile")||draft==null)return;setDraft("photo",photo);render();});
             }catch(Exception e){ui.post(()->toast("Impossibile leggere la foto."));}
         });
     }

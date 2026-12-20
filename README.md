@@ -1,4 +1,4 @@
-# ⚡ Sto Cazzando — Android 2.0 beta
+# ⚡ Sto Cazzando — Android 2.2
 
 Progetto Android nativo in Java, senza WebView, browser incorporato o framework web.
 Interfaccia nera/neon, componenti Android, navigazione a cinque schede. Android 8 (API 26) o successivo.
@@ -35,13 +35,13 @@ La build Android deve ancora essere effettuata e collaudata su un telefono; in q
 - Contatore condiviso con refresh ogni 5 secondi mentre l'app è visibile.
 - Storico con autore, ora, nota facoltativa, annullamento della propria segnalazione.
 - Combo: dal terzo evento della stessa coppia autore/destinatario in 120 secondi, +2 punti di gioco. Il numero di sto cazzate rimane +1.
-- Scudo: attivabile una volta per giorno (fuso Europe/Rome), blocca il prossimo evento ricevuto; non altera il contatore.
+- Scudo: attivabile una volta ogni 72 ore, blocca il prossimo evento ricevuto; non altera il contatore.
 - Tribunale: solo il destinatario può contestare un evento non bloccato; un voto per membro già presente all'apertura; maggioranza assoluta annulla/conferma; parità o caso scaduto dopo 24 ore confermano il punto.
 - Re degli ultimi 7 giorni in base ai punti; classifica totale, ultime 24 ore, 7 giorni e punti.
 - Hall of Fame dei mesi UTC conclusi; statistiche personali per 7 giorni UTC; rivalità aggregate.
 - Trofei raggiungendo 1, 10, 50, 100 segnalazioni ricevute attive; titoli e temi sbloccabili.
-- Avatar emoji o foto JPEG quadrata ridotta a 160px; quattro temi, soprannome e titoli.
-- Animazione +1 / combo, suoni sintetici, vibrazione disattivabili.
+- Avatar emoji o foto JPEG quadrata ridotta a 160px; dodici temi, soprannome e titoli.
+- Animazioni native +1, combo, scudo, trofei, classifica e transizioni, suoni sintetici, vibrazione disattivabili.
 - Avvisi in-app e notifiche Android periodiche tramite JobScheduler: il sistema può ritardare il controllo in background, normalmente non prima di 15 minuti. Non è stato configurato un servizio push FCM; notifiche istantanee a app chiusa non sono garantite.
 - Recupero profilo tramite il codice personale segreto. Conservarlo privatamente; non è il codice d'invito del gruppo.
 

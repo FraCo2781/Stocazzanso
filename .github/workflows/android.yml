@@ -23,11 +23,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle :app:assembleDebug --no-daemon
+      - run: gradle :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: Sto-Cazzando-Android-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sto-Cazzando-Visual-Test-APK
+          path: app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
   smoke-test:
     needs: build
     runs-on: ubuntu-latest
@@ -37,6 +41,10 @@ jobs:
         with:
           name: Sto-Cazzando-Android-APK
           path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: Sto-Cazzando-Visual-Test-APK
+          path: test-apk
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -61,6 +69,13 @@ jobs:
             adb logcat -d -s AndroidRuntime:E > android-runtime.log
             grep -q 'Crea un gruppo' sto-window.xml
             if grep -q 'FATAL EXCEPTION' android-runtime.log; then cat android-runtime.log; exit 1; fi
+            adb shell am force-stop it.stocazzando.app
+            adb install -r test-apk/app-debug-androidTest.apk
+            adb shell settings put global animator_duration_scale 1
+            adb shell am instrument -w it.stocazzando.app.test/it.stocazzando.app.VisualTest | tee visual-test.log
+            grep -q 'PASS: onboarding' visual-test.log
+            mkdir -p screenshots
+            for name in onboarding classifica statistiche tema_chiaro tema_scuro combo; do adb exec-out run-as it.stocazzando.app cat files/$name.png > screenshots/$name.png; done
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -68,4 +83,6 @@ jobs:
           path: |
             sto-window.xml
             android-runtime.log
+            visual-test.log
+            screenshots/
           if-no-files-found: ignore

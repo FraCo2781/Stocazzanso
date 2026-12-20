@@ -1,14 +1,31 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#C5FB50" android:pathData="M0,0h108v108h-108z"/>
-    <!-- Two original comic-style hands, mirrored, giving the raised middle-finger gesture. -->
-    <group android:translateX="3" android:translateY="10" >
-        <path android:fillColor="#151A12" android:pathData="M15,78 L15,64 Q7,58 7,48 L7,39 Q7,34 12,34 Q16,34 17,38 L17,16 Q17,10 23,10 Q29,10 29,16 L29,35 Q31,30 36,32 Q41,32 41,38 Q44,34 48,38 Q51,40 51,45 L51,53 Q51,61 44,65 L44,78 Z"/>
-        <path android:fillColor="#FFF6DC" android:pathData="M19,73 L19,62 Q11,57 11,48 L11,39 Q11,37 13,38 Q15,38 15,42 L15,47 L21,47 L21,16 Q21,14 23,14 Q25,14 25,16 L25,47 L31,47 L31,38 Q31,35 34,35 Q37,35 37,39 L37,48 L42,48 L42,44 Q42,40 45,41 Q47,42 47,45 L47,53 Q47,59 40,63 L40,73 Z"/>
-        <path android:fillColor="#151A12" android:pathData="M15,46 Q27,40 35,48 Q39,52 35,56 L28,56 L28,61 L24,61 L24,52 L33,52 Q31,47 19,51 Z M18,74 H42 V79 H18 Z"/>
+    <path android:fillColor="#12221E" android:pathData="M0,0H108V108H0Z"/>
+    <path android:fillColor="#BFF65F" android:pathData="M54,9 A45,45 0,1 1,53.99 9 Z"/>
+    <path android:fillColor="#9ED94A" android:pathData="M7,72L79,4L100,16L28,103Z"/>
+    <!-- Clothed waist and jeans, visible between the two open hands. -->
+    <path android:fillColor="#12221E" android:pathData="M28,16 Q54,9 80,16 L82,41 L88,48 L90,94 L59,96 L54,76 L49,96 L18,94 L20,48 L26,41 Z"/>
+    <path android:fillColor="#F4F4EB" android:pathData="M31,18 Q54,13 77,18 L79,39 Q54,45 29,39 Z"/>
+    <path android:fillColor="#273C51" android:pathData="M25,48 Q54,43 83,48 L86,90 L60,92 L54,70 L48,92 L22,90Z"/>
+    <path android:fillColor="#334F66" android:pathData="M28,53 L50,55 L50,68 L45,89 L25,87Z M58,55 L80,53 L83,87 L63,89 L58,68Z"/>
+    <path android:fillColor="#192A36" android:pathData="M25,43 Q54,48 83,43 L83,50 Q54,54 25,50Z"/>
+    <path android:fillColor="#D6F18A" android:pathData="M48,45H60V51H48Z"/>
+    <path android:fillColor="#20313E" android:pathData="M51,46.5H57V49.5H51Z"/>
+    <path android:strokeColor="#809BA7" android:strokeWidth="1.5" android:strokeLineCap="round" android:pathData="M55,54V65 M30,55Q34,61 42,58 M78,55Q74,61 66,58"/>
+    <!-- Left arm and splayed palm aimed inward and downward. -->
+    <group android:translateX="0" android:translateY="0">
+        <path android:fillColor="#15231F" android:pathData="M0,34 L9,26 Q16,24 20,30 L28,42 L34,43 Q38,43 39,46 Q40,49 36,51 L32,52 L45,60 Q49,63 47,66 Q46,68 43,67 L34,62 L46,71 Q49,74 46,77 Q44,78 41,76 L30,69 L40,79 Q43,82 40,84 Q38,86 35,83 L24,75 L29,82 Q31,86 27,88 Q24,88 22,85 L15,75 Q10,68 10,60 L9,52 L0,46 Z"/>
+        <path android:fillColor="#EBE9DD" android:pathData="M0,37 L10,30 Q13,29 16,33 L22,42 L13,49 L0,43Z"/>
+        <path android:fillColor="#F8C792" android:pathData="M16,47 L24,42 L28,46 L35,46 Q37,46 35,48 L28,50 L43,63 Q45,65 42,64 L29,57 L43,73 Q44,75 41,73 L26,63 L37,80 Q39,82 36,81 L21,69 L26,83 Q27,85 25,84 L18,74 Q13,67 13,59 L13,52Z"/>
+        <path android:fillColor="#F2AF77" android:pathData="M15,57 Q22,53 28,58 L35,66 L26,63 L21,69 L18,74 Q14,66 15,57Z"/>
+        <path android:strokeColor="#A96846" android:strokeWidth="1.3" android:strokeLineCap="round" android:pathData="M17,53 Q21,57 22,62 M23,51Q26,53 27,55"/>
     </group>
-    <group android:translateX="105" android:translateY="10" android:scaleX="-1" >
-        <path android:fillColor="#151A12" android:pathData="M15,78 L15,64 Q7,58 7,48 L7,39 Q7,34 12,34 Q16,34 17,38 L17,16 Q17,10 23,10 Q29,10 29,16 L29,35 Q31,30 36,32 Q41,32 41,38 Q44,34 48,38 Q51,40 51,45 L51,53 Q51,61 44,65 L44,78 Z"/>
-        <path android:fillColor="#FFF6DC" android:pathData="M19,73 L19,62 Q11,57 11,48 L11,39 Q11,37 13,38 Q15,38 15,42 L15,47 L21,47 L21,16 Q21,14 23,14 Q25,14 25,16 L25,47 L31,47 L31,38 Q31,35 34,35 Q37,35 37,39 L37,48 L42,48 L42,44 Q42,40 45,41 Q47,42 47,45 L47,53 Q47,59 40,63 L40,73 Z"/>
-        <path android:fillColor="#151A12" android:pathData="M15,46 Q27,40 35,48 Q39,52 35,56 L28,56 L28,61 L24,61 L24,52 L33,52 Q31,47 19,51 Z M18,74 H42 V79 H18 Z"/>
+    <!-- Mirrored second open hand; fingers direct attention to the center of the trousers. -->
+    <group android:translateX="108" android:scaleX="-1">
+        <path android:fillColor="#15231F" android:pathData="M0,34 L9,26 Q16,24 20,30 L28,42 L34,43 Q38,43 39,46 Q40,49 36,51 L32,52 L45,60 Q49,63 47,66 Q46,68 43,67 L34,62 L46,71 Q49,74 46,77 Q44,78 41,76 L30,69 L40,79 Q43,82 40,84 Q38,86 35,83 L24,75 L29,82 Q31,86 27,88 Q24,88 22,85 L15,75 Q10,68 10,60 L9,52 L0,46 Z"/>
+        <path android:fillColor="#EBE9DD" android:pathData="M0,37 L10,30 Q13,29 16,33 L22,42 L13,49 L0,43Z"/>
+        <path android:fillColor="#F8C792" android:pathData="M16,47 L24,42 L28,46 L35,46 Q37,46 35,48 L28,50 L43,63 Q45,65 42,64 L29,57 L43,73 Q44,75 41,73 L26,63 L37,80 Q39,82 36,81 L21,69 L26,83 Q27,85 25,84 L18,74 Q13,67 13,59 L13,52Z"/>
+        <path android:fillColor="#F2AF77" android:pathData="M15,57 Q22,53 28,58 L35,66 L26,63 L21,69 L18,74 Q14,66 15,57Z"/>
+        <path android:strokeColor="#A96846" android:strokeWidth="1.3" android:strokeLineCap="round" android:pathData="M17,53 Q21,57 22,62 M23,51Q26,53 27,55"/>
     </group>
+    <path android:fillColor="#F5FFDB" android:pathData="M54,56L56,61L61,63L56,65L54,70L52,65L47,63L52,61Z"/>
 </vector>

@@ -51,7 +51,7 @@ final class Notify {
         Intent i=new Intent(c,MainActivity.class);
         PendingIntent pi=PendingIntent.getActivity(c,0,i,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         String msg=count==1?actor+" ti ha sto cazzato!":"Hai ricevuto "+count+" nuove sto cazzate!";
-        Notification n=new Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.ic_launcher).setContentTitle("⚡ STO CAZZANDO").setContentText(msg).setContentIntent(pi).setAutoCancel(true).build();
+        Notification n=new Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.ic_notification).setContentTitle("⚡ STO CAZZANDO").setContentText(msg).setContentIntent(pi).setAutoCancel(true).build();
         nm.notify(id.hashCode(),n);
         }catch(RuntimeException e){android.util.Log.w("StoCazzando","Optional notification unavailable",e);}
     }
